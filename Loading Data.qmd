@@ -1,0 +1,108 @@
+---
+title: "Data Cleaning"
+format: html
+editor: visual
+---
+
+# Preparing the data
+
+Before we download the data we need to install several packages for this project to run
+
+```{r}
+rm(list = ls()) # Clears the global environemnt 
+library(tidyverse)
+library(readODS) # If you dont have this package already you will need to install: install.packages("ReadODS")
+library(dplyr)
+library(ggplot2)
+```
+
+## Downloading the data
+
+The data that we will be using comes from the Office for Rail and Road's database to view the file from their website. You will notice on the download file type is a .ods file. The data also has three pages, in this project we will only use the third page. Download the data and save it to a subfolder called "Data" within the projects folder
+
+## Loading the data into Rstudio
+
+To load the data we will need to do several steps. Firstly we need to load the data from the saved file, if you are not sure where it is saved you can run the here() code to see your current directory.
+
+```{r}
+getwd()
+First_Data_Load <- read_ods("Data/table-1222-passenger-journeys-by-ticket-type.ods",
+                            sheet = "1222_Journeys_by_ticket_type",
+                            skip = 5)
+
+head(First_Data_Load, 26)
+```
+
+The first line of code is assigning the data to an object in this case i called it "First_Data_Load" but you can call it whatever you want to. The second line that starts with sheet tell readODS to only load the third sheet in. The skip function removes the first 5 rows of data and renames the columns to something a little more useful.
+
+# Cleaning the data
+
+This page will outline the necessary steps to clean the data after loading the data in. This is quite a long process with many steps, but they are necessary to help make the data more manageable.
+
+## Removing rows of data
+
+The first step will be to remove the missing data that was not collected before 2010 as well as the quarterly data.
+
+```{r}
+Clean_Data <- First_Data_Load[-c(1:24), ] 
+Clean_Data <- Clean_Data[-c(17:148), ]
+```
+
+After running this code, you should see 16 observations and 9 variables.
+
+## Removing ticket types
+
+We need to remove ticket types that are not going to included in this analysis. These ticket types are Franchised ordinary ticket other, Franchised ordinary tickets total, open access passenger journeys and total passenger tickets.
+
+This column titles are coded differently in this data set. Running colnames() will show the actual column names.
+
+```{r}
+colnames(Clean_Data) 
+```
+
+Using the column names function we can remove the ticket types mentioned earlier.
+
+```{r}
+Clean_Data = subset(Clean_Data, select = -c(`Franchised ordinary ticket\nOther\n(million)\n[note 4]`, 
+                                            `Franchised ordinary ticket\nTotal\n(million)\n[note 1]`,
+                                            `Open access passenger journeys\n(million)\n[note 2]`,
+                                            `Total passenger journeys\n(million)\n[note 3]`))
+                                           
+                                           
+
+```
+
+## Renaming the renaming columns
+
+Currently the column names are very long so we can rename them to something shorter.
+
+```{r}
+Clean_Data <- Clean_Data %>%
+  rename(Year = `Time period`, Ord_Adv_Tick = `Franchised ordinary ticket\nAdvance\n(million)`,
+         Anytime_Peak = `Franchised ordinary ticket\nAnytime or Peak\n(million)`,
+         Off_Peak = `Franchised ordinary ticket\nOff Peak\n(million)`,
+         Season_Ticket = `Franchised Season ticket\n(million)`)
+```
+
+## Changing the data type
+
+We need to see the current type of data and make the necessary changes to it
+
+```{r}
+str(Clean_Data)
+```
+
+Running the output we will see the data is characters. Because of this we need to change the last four rows to numeric values.
+
+```{r}
+Clean_Data <- Clean_Data %>%
+  mutate(
+    Ord_Adv_Tick = as.numeric(Ord_Adv_Tick),
+    Anytime_Peak = as.numeric(Anytime_Peak),
+    Off_Peak = as.numeric(Off_Peak),
+    Season_Ticket = as.numeric(Season_Ticket)
+  )
+str(Clean_Data)
+```
+
+Running the str() command you should now see the last four rows are numeric.

@@ -9,7 +9,7 @@ website:
     left:
       - href: index.qmd
         text: Home
-      - href: Data prep.qmd
+      - href: Loading Data.qmd
         text: Data Prep
 ---
 
